@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MetroPod — Driver</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <main class="container">
+    <header>
+      <div class="brand">
+        <h1>MetroPod Driver</h1>
+        <span>5/5 Pre-Batched Auto Dispatch</span>
+      </div>
+      <div style="display: flex; align-items: center; gap: 8px;">
+        <button id="sound-btn" type="button" class="badge" style="cursor: pointer; min-height: 34px;" title="Toggle alert sound">
+          Sound: ON
+        </button>
+        <span id="ws-badge" class="badge waiting"><span class="dot"></span>Offline</span>
+      </div>
+    </header>
+
+    <!-- FR-D1: Driver Profile & Zone Setup -->
+    <section id="profile-section" class="card">
+      <h2>Driver Profile &amp; Zone</h2>
+      <form id="profile-form" class="field" style="gap: 12px;">
+        <div class="field">
+          <label for="driver-name">Driver Name</label>
+          <input id="driver-name" type="text" placeholder="e.g., Ramesh Kumar" required />
+        </div>
+        <div class="field">
+          <label for="driver-phone">Phone Number</label>
+          <input id="driver-phone" type="tel" placeholder="e.g., 9811223344" required />
+        </div>
+        <div class="field">
+          <label for="driver-auto">Auto Number</label>
+          <input id="driver-auto" type="text" placeholder="e.g., UP16 AT 4821" required />
+        </div>
+        <div class="field">
+          <label for="driver-zone">Operating Zone</label>
+          <input id="driver-zone" type="text" value="Sector 52 Metro" required />
+        </div>
+        <button type="submit" class="btn btn-primary">Go Online &amp; Listen for Pods</button>
+      </form>
+    </section>
+
+    <!-- Online Driver Summary Bar & Stats -->
+    <section id="driver-bar" class="card hidden" style="padding: 14px 18px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px;">
+        <div>
+          <div id="bar-name" style="font-weight: 700;">--</div>
+          <div id="bar-meta" class="route-sub">-- · --</div>
+        </div>
+        <div style="display: flex; gap: 8px;">
+          <button id="toggle-online-btn" type="button" class="btn btn-secondary" style="width: auto; min-height: 44px; padding: 8px 12px;">
+            Go Offline
+          </button>
+          <button id="edit-profile-btn" type="button" class="btn btn-secondary" style="width: auto; min-height: 44px; padding: 8px 12px;">
+            Edit
+          </button>
+        </div>
+      </div>
+
+      <div class="stat-grid">
+        <div class="detail-item">
+          <div class="detail-label">Completed Trips</div>
+          <div id="stat-trips" class="detail-value">0</div>
+        </div>
+        <div class="detail-item">
+          <div class="detail-label">Total Earnings</div>
+          <div id="stat-earnings" class="detail-value" style="color: var(--primary);">₹0</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Active Assigned Ride -->
+    <section id="assigned-section" class="card hidden">
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <h2 id="assigned-title">Assigned Pod #--</h2>
+        <span id="assigned-status-badge" class="badge online">ASSIGNED</span>
+      </div>
+      <p id="assigned-route" class="muted">-- → --</p>
+      <div class="detail-grid">
+        <div class="detail-item">
+          <div class="detail-label">Passengers</div>
+          <div id="assigned-count" class="detail-value">5 / 5</div>
+        </div>
+        <div class="detail-item">
+          <div class="detail-label">Confirmed Fare</div>
+          <div id="assigned-fare" class="detail-value" style="color: var(--primary);">₹-- / seat</div>
+        </div>
+      </div>
+      <div class="detail-item" style="display: flex; justify-content: space-between; align-items: center;">
+        <div>
+          <div class="detail-label">Boarding PIN</div>
+          <div class="route-sub">Verify with passengers before starting</div>
+        </div>
+        <span id="assigned-pin" class="pin-badge">----</span>
+      </div>
+      <div class="field">
+        <label>Boarding Names</label>
+        <div id="assigned-passengers" class="passenger-chips"></div>
+      </div>
+
+      <!-- Live Pod Chat for Driver -->
+      <div class="field" style="gap: 8px;">
+        <label>Pod Chat (Ask Missing Passengers)</label>
+        <div id="driver-chat-box" class="chat-box">
+          <p class="muted" style="font-size: 0.82rem;">No messages yet. Message passengers if someone isn't at the gate.</p>
+        </div>
+        <div class="quick-chips">
+          <button type="button" class="quick-chip d-quick" data-msg="Parked at Gate 1">Parked at Gate 1</button>
+          <button type="button" class="quick-chip d-quick" data-msg="Waiting outside Exit">Waiting outside Exit</button>
+          <button type="button" class="quick-chip d-quick" data-msg="Where are you?">Where are you?</button>
+          <button type="button" class="quick-chip d-quick" data-msg="Starting in 2 mins">Starting in 2 mins</button>
+        </div>
+        <form id="driver-chat-form" class="chat-input-row">
+          <input id="driver-chat-input" type="text" maxlength="240" placeholder="Message pod passengers..." required />
+          <button type="submit" class="btn btn-primary">Send</button>
+        </form>
+      </div>
+
+      <button id="start-ride-btn" type="button" class="btn btn-primary">
+        Start Trip (All Boarded)
+      </button>
+      <button id="complete-ride-btn" type="button" class="btn btn-primary hidden">
+        Mark Trip Completed
+      </button>
+    </section>
+
+    <!-- FR-D2 & FR-D3: Live Dispatched Pods Feed -->
+    <section id="feed-section" class="card hidden">
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <h2>Ready 5/5 Pods</h2>
+        <span id="pod-counter" class="badge">0 waiting</span>
+      </div>
+      <div class="filter-row">
+        <button id="filter-all" type="button" class="filter-chip active">All Zones</button>
+        <button id="filter-zone" type="button" class="filter-chip">My Zone</button>
+      </div>
+      <div id="pods-list" class="route-list">
+        <p class="muted">No 5/5 pods waiting right now. New pods appear here instantly.</p>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="/static/driver.js"></script>
+</body>
+</html>

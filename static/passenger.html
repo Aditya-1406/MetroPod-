@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MetroPod — Passenger</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <main class="container">
+    <header>
+      <div class="brand">
+        <h1>MetroPod Passenger</h1>
+        <span>5-Seat Shared Auto Pool</span>
+      </div>
+      <div style="display: flex; align-items: center; gap: 8px;">
+        <button id="sound-btn" type="button" class="badge" style="cursor: pointer; min-height: 34px;" title="Toggle alert sound">
+          Sound: ON
+        </button>
+        <span id="ws-badge" class="badge waiting"><span class="dot"></span>Idle</span>
+      </div>
+    </header>
+
+    <!-- Join Form View -->
+    <section id="join-section" class="card">
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <h2>1. Select Your Route</h2>
+        <button id="refresh-routes-btn" type="button" class="badge" style="cursor: pointer;">Refresh</button>
+      </div>
+      <div id="route-list" class="route-list">
+        <p class="muted">Loading routes...</p>
+      </div>
+
+      <form id="join-form" class="field" style="gap: 12px;">
+        <div class="field">
+          <label for="passenger-name">Your Name (Required)</label>
+          <input id="passenger-name" type="text" placeholder="e.g., Aarav" required />
+        </div>
+        <div class="field">
+          <label for="passenger-phone">Phone Number (Optional)</label>
+          <input id="passenger-phone" type="tel" placeholder="e.g., 9876543210" />
+        </div>
+        <button id="join-btn" type="submit" class="btn btn-primary" disabled>
+          Join 5-Seat Pod
+        </button>
+      </form>
+    </section>
+
+    <!-- Live Pod Status View -->
+    <section id="pod-section" class="card hidden">
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <h2 id="pod-title">Pod #--</h2>
+        <div style="display: flex; align-items: center; gap: 6px;">
+          <span id="ttl-countdown" class="badge hidden">--:--</span>
+          <span id="pod-status-badge" class="badge waiting">WAITING</span>
+        </div>
+      </div>
+      <p id="pod-route-label" class="muted">-- → --</p>
+
+      <div id="pod-stepper" class="stepper">
+        <div class="step-pill" data-step="WAITING">1. Pool</div>
+        <div class="step-pill" data-step="DISPATCHED">2. Alert</div>
+        <div class="step-pill" data-step="ASSIGNED">3. Auto</div>
+        <div class="step-pill" data-step="STARTED">4. Trip</div>
+        <div class="step-pill" data-step="COMPLETED">5. Done</div>
+      </div>
+
+      <div class="seat-meter">
+        <div style="display: flex; justify-content: space-between; align-items: baseline;">
+          <span id="seat-count-text" class="seat-count-big">0 / 5</span>
+          <span id="standard-fare-label" class="fare-pill">₹-- / seat</span>
+        </div>
+        <div id="seat-dots" class="seat-dots">
+          <div class="seat-slot"></div>
+          <div class="seat-slot"></div>
+          <div class="seat-slot"></div>
+          <div class="seat-slot"></div>
+          <div class="seat-slot"></div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Co-Passengers in Pod</label>
+        <div id="passenger-chips" class="passenger-chips"></div>
+      </div>
+
+      <div id="penalty-banner" class="alert-banner alert-custom-fare hidden" style="border-color: rgba(245, 158, 11, 0.5); color: #fde68a; background: rgba(245, 158, 11, 0.12);">
+        Prior cancellation fee of ₹<span id="penalty-amount">0</span> due on this trip (cleared once you board).
+      </div>
+
+      <div id="waiting-actions" class="field" style="gap: 10px;">
+        <button id="dispatch-early-btn" type="button" class="btn btn-primary hidden">
+          Dispatch Early (₹--/seat split)
+        </button>
+        <div class="btn-row">
+          <button id="copy-invite-btn" type="button" class="btn btn-secondary">Copy Invite Link</button>
+          <button id="leave-seat-btn" type="button" class="btn btn-danger">Leave Seat</button>
+        </div>
+      </div>
+
+      <div id="expired-banner" class="alert-banner alert-custom-fare hidden" style="border-color: rgba(239, 68, 68, 0.45); color: #fecaca; background: rgba(239, 68, 68, 0.14);">
+        Pod expired after 5 minutes without filling. Start or join a new pod below.
+      </div>
+
+      <div id="dispatch-banner" class="alert-banner alert-dispatching hidden">
+        <span class="pulse-dot" style="margin-right: 8px;"></span>
+        Alerting nearby auto drivers...
+      </div>
+
+      <!-- FR-P5: Custom Fare Approval Prompt -->
+      <div id="custom-fare-prompt" class="alert-banner alert-custom-fare hidden">
+        <div id="custom-fare-text">
+          Driver quoted a custom fare higher than the standard rate.
+        </div>
+        <div class="btn-row">
+          <button id="approve-fare-btn" type="button" class="btn btn-primary">Approve Fare</button>
+          <button id="decline-fare-btn" type="button" class="btn btn-danger">Decline</button>
+        </div>
+      </div>
+
+      <!-- FR-P6: Auto Assignment Reveal -->
+      <div id="assigned-panel" class="hidden" style="display: flex; flex-direction: column; gap: 12px;">
+        <div id="assigned-banner" class="alert-banner alert-assigned">
+          Auto Assigned! Head to the stand pickup point.
+        </div>
+        <div class="detail-grid">
+          <div class="detail-item">
+            <div class="detail-label">Pod ID</div>
+            <div id="assigned-pod-id" class="detail-value">Pod #--</div>
+          </div>
+          <div class="detail-item">
+            <div class="detail-label">Auto Number</div>
+            <div style="margin-top: 4px;">
+              <span id="assigned-auto-number" class="plate-badge">--</span>
+            </div>
+          </div>
+          <div class="detail-item">
+            <div class="detail-label">Driver</div>
+            <div id="assigned-driver-name" class="detail-value">--</div>
+          </div>
+          <div class="detail-item">
+            <div class="detail-label">Driver Contact</div>
+            <div id="assigned-driver-phone" class="detail-value">--</div>
+          </div>
+        </div>
+        <div class="detail-grid">
+          <div class="detail-item">
+            <div class="detail-label">Final Fare / Seat</div>
+            <div id="assigned-fare" class="detail-value" style="color: var(--primary);">₹-- / seat</div>
+          </div>
+          <div class="detail-item">
+            <div class="detail-label">Boarding PIN</div>
+            <div style="margin-top: 4px;">
+              <span id="assigned-pin" class="pin-badge">----</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Live Pod Chat -->
+      <div id="chat-panel" class="field" style="gap: 8px;">
+        <label>Pod Chat (Coordinate Pickup / No-Show Check)</label>
+        <div id="chat-box" class="chat-box">
+          <p class="muted" style="font-size: 0.82rem;">No messages yet. Coordinate gate &amp; pickup here.</p>
+        </div>
+        <div class="quick-chips">
+          <button type="button" class="quick-chip p-quick" data-msg="At Metro Gate 1">At Metro Gate 1</button>
+          <button type="button" class="quick-chip p-quick" data-msg="Coming in 2 mins">Coming in 2 mins</button>
+          <button type="button" class="quick-chip p-quick" data-msg="Where is the auto?">Where is the auto?</button>
+          <button type="button" class="quick-chip p-quick" data-msg="Is everyone here?">Is everyone here?</button>
+        </div>
+        <form id="chat-form" class="chat-input-row">
+          <input id="chat-input" type="text" maxlength="240" placeholder="Message pod & driver..." required />
+          <button type="submit" class="btn btn-primary">Send</button>
+        </form>
+      </div>
+
+      <button id="leave-pod-btn" type="button" class="btn btn-secondary">
+        Join Another Route / New Ride
+      </button>
+    </section>
+  </main>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="/static/passenger.js"></script>
+</body>
+</html>

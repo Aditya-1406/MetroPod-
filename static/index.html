@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MetroPod — Shared Auto Pre-Batching</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <main class="container">
+    <header>
+      <div class="brand">
+        <h1>MetroPod</h1>
+        <span>Shared-Auto Pre-Batching Platform</span>
+      </div>
+      <span class="badge online"><span class="pulse-dot"></span>Station Live</span>
+    </header>
+
+    <section class="card">
+      <h2>Live Stand Pulse</h2>
+      <div class="stat-grid">
+        <div class="detail-item">
+          <div class="detail-label">Pooling Pods</div>
+          <div id="stat-waiting" class="detail-value">--</div>
+        </div>
+        <div class="detail-item">
+          <div class="detail-label">Ready 5/5 Pods</div>
+          <div id="stat-dispatched" class="detail-value" style="color: var(--accent);">--</div>
+        </div>
+        <div class="detail-item">
+          <div class="detail-label">Online Drivers</div>
+          <div id="stat-drivers" class="detail-value" style="color: var(--primary);">--</div>
+        </div>
+        <div class="detail-item">
+          <div class="detail-label">Completed Trips</div>
+          <div id="stat-completed" class="detail-value">--</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Launch App Scope</h2>
+      <p class="muted">
+        Pre-batch into 5-seat auto pods before exiting the metro station, or go online as a driver to claim 5/5 pods.
+      </p>
+      <a class="btn btn-primary" href="/passenger">I'm a Passenger (/passenger)</a>
+      <a class="btn btn-secondary" href="/driver">I'm an Auto Driver (/driver)</a>
+    </section>
+  </main>
+
+  <script>
+    async function refreshStats() {
+      try {
+        const res = await fetch("/api/stats");
+        if (!res.ok) return;
+        const s = await res.json();
+        document.getElementById("stat-waiting").textContent = s.waiting_pods;
+        document.getElementById("stat-dispatched").textContent = s.dispatched_pods;
+        document.getElementById("stat-drivers").textContent = s.online_drivers;
+        document.getElementById("stat-completed").textContent = s.completed_rides;
+      } catch {}
+    }
+    refreshStats();
+    setInterval(refreshStats, 5000);
+  </script>
+</body>
+</html>
